@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>HealthMonster 健康怪獸 - 糖尿病健康管理與養成 APP</title>
+    <!-- Google Fonts & Tailwind CSS CDN -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Outfit:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body class="bg-slate-900 flex justify-center items-center min-h-screen font-sans antialiased text-slate-800 selection:bg-indigo-500 selection:text-white">
+
+    <!-- 浮動 Notification 通知列 -->
+    <div id="notification-area" class="fixed top-6 left-1/2 -translate-x-1/2 z-[600] w-[90%] max-w-sm pointer-events-none flex flex-col gap-2"></div>
+
+    <!-- ========================================================================= -->
+    <!-- 📱 畫面模式 A：病患端【健康怪獸手機養成容器】(僅病患可見) -->
+    <!-- ========================================================================= -->
+    <div id="patient-app-container" class="mobile-container w-full max-w-md h-screen bg-[#F8FAFC] flex flex-col font-sans overflow-hidden relative shadow-2xl border-x border-slate-100">
+        
+        <!-- 頂部 Header：使用者、怪獸狀態與鑽石 (病患專屬) -->
+        <header id="patient-header" class="sticky top-0 z-50 px-5 pt-10 pb-4 flex justify-between items-center transition-all duration-700 bg-white/80 backdrop-blur-xl border-b border-white/50 shadow-sm">
+            <div class="flex items-center gap-3">
+                <div class="w-12 h-12 bg-white rounded-[20px] flex items-center justify-center shadow-lg relative border border-slate-50 shrink-0">
+                    <span id="header-monster-emoji" class="text-2xl">🦖</span>
+                    <div id="header-monster-level" class="absolute -bottom-1 -right-1 bg-indigo-600 text-[9px] text-white px-1.5 py-0.5 rounded-full border-2 border-white font-black shadow-md">
+                        LV.1
+                    </div>
+                </div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                        <h1 id="patient-display-name" class="text-sm font-black text-indigo-950 truncate max-w-[95px]">訪客</h1>
+                        <span id="header-monster-status" class="text-[11px] font-black text-indigo-600">怪獸養成中</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 mt-1">
+                        <div class="w-20 h-2 bg-slate-200 rounded-full overflow-hidden shrink-0 shadow-inner">
+                            <div id="header-energy-bar" class="h-full bg-indigo-500 transition-all duration-700" style="width: 22%;"></div>
+                        </div>
+                        <span id="header-energy-text" class="text-[9px] font-bold text-slate-400 uppercase tracking-tighter">
+                            110/500
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 鑽石數值 💎 & 登出按鈕 -->
+            <div class="flex items-center gap-2">
+                <div class="bg-indigo-600 p-2 px-3 rounded-[16px] shadow-indigo-200 shadow-md text-center shrink-0">
+                    <p class="text-sm font-black text-white leading-none">
+                        <span>💎</span>
+                        <span id="user-points">2000</span>
+                    </p>
+                </div>
+                <button onclick="handleUserLogout()" class="bg-rose-50 text-rose-500 text-xs px-2.5 py-1.5 rounded-xl font-black border border-rose-100 hover:bg-rose-100 transition-colors">
+                    登出
+                </button>
+            </div>
+        </header>
+
+        <!-- 病患端滾動區塊 -->
+        <main class="flex-1 overflow-y-auto pb-28 no-scrollbar scroll-smooth">
+            
+            <!-- 視圖一：【養成】首頁 HomeView -->
+            <section id="view-home" class="view-panel active p-6">
+                
+                <!-- 🦖 怪獸靈魂動畫互動區塊 (始終保持恐龍/蜥蜴) -->
+                <section class="relative flex flex-col items-center py-6 mb-2">
+                    <div id="monster-glow" class="absolute inset-0 rounded-full blur-[60px] opacity-20 scale-75 transition-colors duration-1000 bg-indigo-400"></div>
+                    <div id="monster-avatar-btn" class="relative z-10 text-[110px] transition-all active:scale-95 cursor-pointer transform duration-500 hover:scale-105">
+                        <div id="monster-emoji-container" class="animate-bounce">
+                            🦖
+                        </div>
+                    </div>
+                    <p class="text-xs font-bold text-slate-400 mt-1">點擊怪獸培育可增加固定成長值 (-100💎)</p>
+                </section>
+
+                <!-- 頂部三大統計數據卡 -->
+                <div class="grid grid-cols-3 gap-3 mb-6">
+                    <!-- 血糖卡 -->
+                    <div class="bg-white p-4 rounded-[28px] shadow-sm border border-slate-50 flex flex-col items-center">
+                        <div class="p-2 rounded-2xl bg-rose-50 text-rose-500 mb-1.5 shrink-0">
+                            <i data-lucide="droplet" class="w-5 h-5"></i>
+                        </div>
+                        <span class="text-[10px] font-bold text-slate-400 uppercase">血糖</span>
+                        <span id="stat-glucose" class="text-lg font-black mt-0.5 text-indigo-950">110</span>
+                    </div>
+
+                    <!-- 路程距離卡 -->
+                    <div class="bg-white p-4 rounded-[28px] shadow-sm border border-slate-50 flex flex-col items-center">
+                        <div class="p-2 rounded-2xl bg-blue-50 text-blue-500 mb-1.5 shrink-0">
+                            <i data-lucide="navigation" class="w-5 h-5"></i>
+                        </div>
+                        <span class="text-[10px] font-bold text-slate-400 uppercase">路程距離</span>
+                        <span id="stat-walk" class="text-lg font-black mt-0.5 text-indigo-950">0m</span>
+                    </div>
+
+                    <!-- 補水卡 -->
+                    <div class="bg-white p-4 rounded-[28px] shadow-sm border border-slate-50 flex flex-col items-center">
+                        <div class="p-2 rounded-2xl bg-cyan-50 text-cyan-500 mb-1.5 shrink-0">
+                            <i data-lucide="droplets" class="w-5 h-5"></i>
+                        </div>
+                        <span class="text-[10px] font-bold text-slate-400 uppercase">補水</span>
+                        <span id="stat-water" class="text-lg font-black mt-0.5 text-indigo-950">0ml</span>
+                    </div>
+                </div>
+
+                <!-- 四大核心功能按鈕區塊 -->
+                <div class="grid grid-cols-2 gap-4 px-1">
+                    <!-- 1. 紀錄吃食 (AI 辨識照片) -->
+                    <button onclick="openModal('modal-camera')" class="bg-white p-5 rounded-[32px] shadow-lg border-b-[5px] border-slate-100 active:translate-y-1 active:border-b-0 transition-all flex flex-col items-center gap-2 group">
+                        <div class="w-13 h-13 rounded-[20px] bg-emerald-50 flex items-center justify-center text-emerald-600 group-hover:scale-110 transition-transform shrink-0 p-3">
+                            <i data-lucide="camera" class="w-7 h-7"></i>
+                        </div>
+                        <p class="text-[14px] font-black text-slate-800">紀錄吃食</p>
+                    </button>
+
+                    <!-- 2. 出發散步 (GPS 定位) -->
+                    <button onclick="openModal('modal-walk')" class="bg-white p-5 rounded-[32px] shadow-lg border-b-[5px] border-slate-100 active:translate-y-1 active:border-b-0 transition-all flex flex-col items-center gap-2 group">
+                        <div class="w-13 h-13 rounded-[20px] bg-blue-50 flex items-center justify-center text-blue-600 group-hover:scale-110 transition-transform shrink-0 p-3">
+                            <i data-lucide="navigation" class="w-7 h-7"></i>
+                        </div>
+                        <p class="text-[14px] font-black text-slate-800">出發散步</p>
+                    </button>
+
+                    <!-- 3. 補充水分 -->
+                    <button onclick="openModal('modal-water')" class="bg-white p-5 rounded-[32px] shadow-lg border-b-[5px] border-slate-100 active:translate-y-1 active:border-b-0 transition-all flex flex-col items-center gap-2 group">
+                        <div class="w-13 h-13 rounded-[20px] bg-cyan-50 flex items-center justify-center text-cyan-600 group-hover:scale-110 transition-transform shrink-0 p-3">
+                            <i data-lucide="droplets" class="w-7 h-7"></i>
+                        </div>
+                        <p class="text-[14px] font-black text-slate-800">補充水分</p>
+                    </button>
+
+                    <!-- 4. 紀錄血糖 -->
+                    <button onclick="openModal('modal-glucose')" class="bg-white p-5 rounded-[32px] shadow-lg border-b-[5px] border-slate-100 active:translate-y-1 active:border-b-0 transition-all flex flex-col items-center gap-2 group">
+                        <div class="w-13 h-13 rounded-[20px] bg-rose-50 flex items-center justify-center text-rose-600 group-hover:scale-110 transition-transform shrink-0 p-3">
+                            <i data-lucide="droplet" class="w-7 h-7"></i>
+                        </div>
+                        <p class="text-[14px] font-black text-slate-800">紀錄血糖</p>
+                    </button>
+                </div>
+            </section>
+
+            <!-- 視圖二：【健康報告】近期健康與控糖分析 ReportView (含詳細紀錄明細按鈕) -->
+            <section id="view-report" class="view-panel p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-xl font-black text-slate-800 flex items-center gap-2">
+                        <i data-lucide="activity" class="text-indigo-600"></i> 健康報告
+                    </h2>
+                    <!-- 日期區間切換按鈕 -->
+                    <div class="flex gap-1 bg-slate-100 p-1 rounded-2xl">
+                        <button id="btn-days-7"
+                            onclick="switchReportDays(7)"
+                            class="report-days-btn px-3 py-1 text-xs font-black rounded-xl bg-indigo-600 text-white transition-all">
+                            7日
+                        </button>
+                        <button id="btn-days-30"
+                            onclick="switchReportDays(30)"
+                            class="report-days-btn px-3 py-1 text-xs font-black rounded-xl text-slate-400 transition-all">
+                            30日
+                        </button>
+                        <button id="btn-days-90"
+                            onclick="switchReportDays(90)"
+                            class="report-days-btn px-3 py-1 text-xs font-black rounded-xl text-slate-400 transition-all">
+                            90日
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 👨‍⚕️ 醫師照護與醫囑卡片 (若已綁定顯示醫師叮嚀，未綁定顯示綁定引導) -->
+                <div id="patient-doctor-card" class="bg-gradient-to-r from-blue-600 to-indigo-600 text-white p-5 rounded-[32px] shadow-md mb-5 relative overflow-hidden">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-black bg-white/20 px-3 py-1 rounded-full flex items-center gap-1.5 backdrop-blur-sm">
+                            <i data-lucide="stethoscope" class="w-3.5 h-3.5"></i> 主治醫師照護
+                        </span>
+                        <button id="btn-manage-doctor" onclick="openDoctorBindModal()" class="text-xs font-bold bg-white text-indigo-700 px-3 py-1 rounded-xl shadow-sm hover:bg-blue-50 transition-all">
+                            綁定醫師
+                        </button>
+                    </div>
+                    <div id="patient-doctor-status-content">
+                        <p class="text-sm font-black mb-1">尚未綁定主治醫師</p>
+                        <p class="text-xs text-blue-100 leading-relaxed font-medium">輸入醫師專屬 6 碼代碼，即可授權醫師即時關懷您的血糖與飲食狀況！</p>
+                    </div>
+                </div>
+
+                <!-- 1. 近期血糖變化趨勢圖卡 -->
+                <div class="bg-white p-5 rounded-[32px] shadow-sm border border-slate-100 mb-5">
+                    <div class="flex justify-between items-center mb-3">
+                        <h3 class="text-sm font-black text-slate-800 flex items-center gap-1.5">
+                            <i data-lucide="line-chart" class="w-4 h-4 text-rose-500"></i> 血糖趨勢圖 (mg/dL)
+                        </h3>
+                        <span class="text-[10px] text-slate-400">理想標準 70~180</span>
+                    </div>
+                    <div class="h-44 relative">
+                        <canvas id="chart-report-glucose"></canvas>
+                    </div>
+                </div>
+
+                <!-- 2. 補水與走路統計圖卡 -->
+                <div class="bg-white p-5 rounded-[32px] shadow-sm border border-slate-100 mb-5">
+                    <div class="flex justify-between items-center mb-3">
+                        <h3 class="text-sm font-black text-slate-800 flex items-center gap-1.5">
+                            <i data-lucide="bar-chart-2" class="w-4 h-4 text-blue-500"></i> 喝水與運動習慣統計
+                        </h3>
+                    </div>
+                    <div class="h-44 relative">
+                        <canvas id="chart-report-habits"></canvas>
+                    </div>
+                </div>
+
+                <!-- 3. 近期多維營養分析總結 -->
+                <div class="bg-white p-5 rounded-[32px] shadow-sm border border-slate-100 mb-5">
+                    <h3 class="text-sm font-black text-slate-800 mb-3 flex items-center gap-1.5">
+                        <i data-lucide="pie-chart" class="w-4 h-4 text-emerald-500"></i> 近期飲食多維營養累積
+                    </h3>
+                    <div class="grid grid-cols-3 gap-2.5 text-center">
+                        <div class="bg-orange-50 p-3 rounded-2xl border border-orange-100">
+                            <span class="text-[10px] font-bold text-orange-400 block">總熱量</span>
+                            <strong id="rep-nut-cal" class="text-base font-black text-orange-950">0 kcal</strong>
+                        </div>
+                        <div class="bg-rose-50 p-3 rounded-2xl border border-rose-100">
+                            <span class="text-[10px] font-bold text-rose-400 block">碳水化合物</span>
+                            <strong id="rep-nut-carb" class="text-base font-black text-rose-950">0 g</strong>
+                        </div>
+                        <div class="bg-emerald-50 p-3 rounded-2xl border border-emerald-100">
+                            <span class="text-[10px] font-bold text-emerald-500 block">膳食纖維</span>
+                            <strong id="rep-nut-fiber" class="text-base font-black text-emerald-950">0 g</strong>
+                        </div>
+                        <div class="bg-pink-50 p-3 rounded-2xl border border-pink-100">
+                            <span class="text-[10px] font-bold text-pink-400 block">精製糖</span>
+                            <strong id="rep-nut-sugar" class="text-base font-black text-pink-950">0 g</strong>
+                        </div>
+                        <div class="bg-cyan-50 p-3 rounded-2xl border border-cyan-100">
+                            <span class="text-[10px] font-bold text-cyan-500 block">蛋白質</span>
+                            <strong id="rep-nut-protein" class="text-base font-black text-cyan-950">0 g</strong>
+                        </div>
+                        <div class="bg-amber-50 p-3 rounded-2xl border border-amber-100">
+                            <span class="text-[10px] font-bold text-amber-500 block">鈉含量</span>
+                            <strong id="rep-nut-sodium" class="text-base font-black text-amber-950">0 mg</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 📜 查看詳細健康紀錄明細按鈕 (替代獨立分頁) -->
+                <button onclick="openModal('modal-logs-history')" class="w-full mb-5 py-4 bg-white border-2 border-indigo-100 hover:border-indigo-500 text-indigo-600 rounded-[28px] font-black text-sm shadow-sm flex items-center justify-center gap-2 active:scale-95 transition-all">
+                    <i data-lucide="history" class="w-4 h-4"></i> 查看詳細歷史紀錄明細
+                </button>
+
+                <!-- 4. 健康習慣養成綜合評估 -->
+                <div class="bg-gradient-to-br from-indigo-600 to-purple-600 text-white p-5 rounded-[32px] shadow-lg">
+                    <h3 class="text-base font-black mb-1.5 flex items-center gap-2">
+                        <i data-lucide="award" class="w-5 h-5"></i> 習慣養成與控糖關懷
+                    </h3>
+                    <p class="text-xs text-indigo-100 leading-relaxed font-medium">
+                        持續記錄是邁向控糖成功的關鍵！無論數值高低，按時紀錄血糖、飲食與運動都是最棒的健康習慣。繼續維持獲得更多鑽石培育小怪獸吧！
+                    </p>
+                </div>
+            </section>
+
+            <!-- 視圖三：【冒險】怪獸戰鬥與關卡 BattleView -->
+            <section id="view-battle" class="view-panel hidden p-6">
+                <!-- A) Monster Stats Panel -->
+                <div class="bg-white p-5 rounded-[32px] shadow-sm border border-slate-100 mb-5">
+                    <h2 class="text-xl font-black text-slate-800 mb-4 flex items-center gap-2">
+                        ⚔️ 怪獸戰鬥數值
+                    </h2>
+                    
+                    <div class="flex justify-between text-xs font-bold text-slate-500 mb-4 px-2">
+                        <span>總戰鬥: <span id="battle-total-count" class="text-indigo-600">0</span></span>
+                        <span>總勝場: <span id="battle-win-count" class="text-emerald-600">0</span></span>
+                    </div>
+
+                    <div class="space-y-3">
+                        <!-- HP -->
+                        <div class="flex items-center justify-between bg-slate-50 p-3 rounded-2xl border border-slate-100">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-[14px] bg-rose-100 text-rose-500 flex items-center justify-center font-black">
+                                    ❤️
+                                </div>
+                                <div>
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="text-xs font-black text-slate-700">生命值 (HP)</span>
+                                        <span id="stat-lvl-hp" class="text-[9px] bg-indigo-100 text-indigo-700 px-1.5 py-0.5 rounded-md font-black">Lv.1</span>
+                                    </div>
+                                    <div id="stat-val-hp" class="text-lg font-black text-slate-900 mt-0.5 leading-none">100</div>
+                                </div>
+                            </div>
+                            <button onclick="trainMonsterStat('hp')" class="bg-white border-2 border-indigo-100 hover:border-indigo-500 text-indigo-600 px-3 py-1.5 rounded-xl text-xs font-black shadow-sm active:scale-95 transition-all flex flex-col items-center">
+                                <span>訓練</span>
+                                <span class="text-[9px] text-indigo-400 mt-0.5">💎<span id="stat-cost-hp">50</span></span>
+                            </button>
+                        </div>
+
+                        <!-- ATK -->
+                        <div class="flex items-center justify-between bg-slate-50 p-3 rounded-2xl border border-slate-100">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-[14px] bg-orange-100 text-orange-500 flex items-center justify-center font-black">
+                                    ⚔️
+                                </div>
+                                <div>
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="text-xs font-black text-slate-700">攻擊力 (ATK)</span>
+                                        <span id="stat-lvl-atk" class="text-[9px] bg-indigo-100 text-indigo-700 px-1.5 py-0.5 rounded-md font-black">Lv.1</span>
+                                    </div>
+                                    <div id="stat-val-atk" class="text-lg font-black text-slate-900 mt-0.5 leading-none">10</div>
+                                </div>
+                            </div>
+                            <button onclick="trainMonsterStat('atk')" class="bg-white border-2 border-indigo-100 hover:border-indigo-500 text-indigo-600 px-3 py-1.5 rounded-xl text-xs font-black shadow-sm active:scale-95 transition-all flex flex-col items-center">
+                                <span>訓練</span>
+                                <span class="text-[9px] text-indigo-400 mt-0.5">💎<span id="stat-cost-atk">50</span></span>
+                            </button>
+                        </div>
+
+                        <!-- DEF -->
+                        <div class="flex items-center justify-between bg-slate-50 p-3 rounded-2xl border border-slate-100">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-[14px] bg-blue-100 text-blue-500 flex items-center justify-center font-black">
+                                    🛡️
+                                </div>
+                                <div>
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="text-xs font-black text-slate-700">防禦力 (DEF)</span>
+                                        <span id="stat-lvl-def" class="text-[9px] bg-indigo-100 text-indigo-700 px-1.5 py-0.5 rounded-md font-black">Lv.1</span>
+                                    </div>
+                                    <div id="stat-val-def" class="text-lg font-black text-slate-900 mt-0.5 leading-none">5</div>
+                                </div>
+                            </div>
+                            <button onclick="trainMonsterStat('def')" class="bg-white border-2 border-indigo-100 hover:border-indigo-500 text-indigo-600 px-3 py-1.5 rounded-xl text-xs font-black shadow-sm active:scale-95 transition-all flex flex-col items-center">
+                                <span>訓練</span>
+                                <span class="text-[9px] text-indigo-400 mt-0.5">💎<span id="stat-cost-def">50</span></span>
+                            </button>
+                        </div>
+
+                        <!-- SPD -->
+                        <div class="flex items-center justify-between bg-slate-50 p-3 rounded-2xl border border-slate-100">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-[14px] bg-cyan-100 text-cyan-500 flex items-center justify-center font-black">
+                                    ⚡
+                                </div>
+                                <div>
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="text-xs font-black text-slate-700">速度 (SPD)</span>
+                                        <span id="stat-lvl-spd" class="text-[9px] bg-indigo-100 text-indigo-700 px-1.5 py-0.5 rounded-md font-black">Lv.1</span>
+                                    </div>
+                                    <div id="stat-val-spd" class="text-lg font-black text-slate-900 mt-0.5 leading-none">5</div>
+                                </div>
+                            </div>
+                            <button onclick="trainMonsterStat('spd')" class="bg-white border-2 border-indigo-100 hover:border-indigo-500 text-indigo-600 px-3 py-1.5 rounded-xl text-xs font-black shadow-sm active:scale-95 transition-all flex flex-col items-center">
+                                <span>訓練</span>
+                                <span class="text-[9px] text-indigo-400 mt-0.5">💎<span id="stat-cost-spd">50</span></span>
+                            </button>
+                        </div>
+
+                        <!-- CRT -->
+                        <div class="flex items-center justify-between bg-slate-50 p-3 rounded-2xl border border-slate-100">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-[14px] bg-amber-100 text-amber-500 flex items-center justify-center font-black">
+                                    🎯
+                                </div>
+                                <div>
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="text-xs font-black text-slate-700">爆擊率 (CRT)</span>
+                                        <span id="stat-lvl-crt" class="text-[9px] bg-indigo-100 text-indigo-700 px-1.5 py-0.5 rounded-md font-black">Lv.1</span>
+                                    </div>
+                                    <div id="stat-val-crt" class="text-lg font-black text-slate-900 mt-0.5 leading-none">5%</div>
+                                </div>
+                            </div>
+                            <button onclick="trainMonsterStat('crt')" class="bg-white border-2 border-indigo-100 hover:border-indigo-500 text-indigo-600 px-3 py-1.5 rounded-xl text-xs font-black shadow-sm active:scale-95 transition-all flex flex-col items-center">
+                                <span>訓練</span>
+                                <span class="text-[9px] text-indigo-400 mt-0.5">💎<span id="stat-cost-crt">50</span></span>
+                            </button>
+                        </div>
+
+                        <!-- CRT DMG -->
+                        <div class="flex items-center justify-between bg-slate-50 p-3 rounded-2xl border border-slate-100">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-[14px] bg-purple-100 text-purple-500 flex items-center justify-center font-black">
+                                    💥
+                                </div>
+                                <div>
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="text-xs font-black text-slate-700">爆傷 (CRT DMG)</span>
+                                        <span id="stat-lvl-crt_dmg" class="text-[9px] bg-indigo-100 text-indigo-700 px-1.5 py-0.5 rounded-md font-black">Lv.1</span>
+                                    </div>
+                                    <div id="stat-val-crt_dmg" class="text-lg font-black text-slate-900 mt-0.5 leading-none">150%</div>
+                                </div>
+                            </div>
+                            <button onclick="trainMonsterStat('crt_dmg')" class="bg-white border-2 border-indigo-100 hover:border-indigo-500 text-indigo-600 px-3 py-1.5 rounded-xl text-xs font-black shadow-sm active:scale-95 transition-all flex flex-col items-center">
+                                <span>訓練</span>
+                                <span class="text-[9px] text-indigo-400 mt-0.5">💎<span id="stat-cost-crt_dmg">50</span></span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- B) Stage Map -->
+                <div class="bg-white p-5 rounded-[32px] shadow-sm border border-slate-100 mb-5">
+                    <h2 class="text-xl font-black text-slate-800 mb-4 flex items-center gap-2">
+                        🗺️ 冒險關卡
+                    </h2>
+                    <div id="stage-grid-container" class="grid grid-cols-2 gap-3">
+                        <!-- dynamically generated -->
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- 病患端底部 Navigation Bar (僅病患雙主頁籤：養成 vs 健康報告 vs 冒險) -->
+        <nav class="fixed bottom-6 left-6 right-6 h-20 bg-white/90 backdrop-blur-2xl rounded-[40px] shadow-2xl border border-white/50 flex justify-around items-center z-[100] px-6">
+            <!-- 頁籤 1: 養成 -->
+            <button id="btn-nav-home" onclick="switchNavView('home')" class="flex flex-col items-center gap-1 transition-all duration-300 text-indigo-600 -translate-y-1">
+                <i data-lucide="heart" class="w-6 h-6"></i>
+                <span class="text-[11px] font-black uppercase tracking-widest">養成</span>
+            </button>
+
+            <!-- 頁籤 2: 健康報告 -->
+            <button id="btn-nav-report" onclick="switchNavView('report')" class="flex flex-col items-center gap-1 transition-all duration-300 text-slate-300">
+                <i data-lucide="activity" class="w-6 h-6"></i>
+                <span class="text-[11px] font-black uppercase tracking-widest">健康報告</span>
+            </button>
+
+            <!-- 頁籤 3: 冒險 -->
+            <button id="btn-nav-battle" onclick="switchNavView('battle')" class="flex flex-col items-center gap-1 transition-all duration-300 text-slate-300">
+                <i data-lucide="swords" class="w-6 h-6"></i>
+                <span class="text-[11px] font-black uppercase tracking-widest">冒險</span>
+            </button>
+        </nav>
+    </div>
+
+    <!-- ⚔️ Battle Modal -->
+    <div id="modal-battle" class="modal-overlay hidden fixed inset-0 bg-slate-900/90 backdrop-blur-md z-[500] flex flex-col overflow-hidden">
+        <!-- Top: VS display -->
+        <div class="p-6 pt-10 flex justify-between items-center bg-slate-800 border-b border-slate-700 shadow-lg relative shrink-0">
+            <div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 font-black italic text-3xl text-rose-500 drop-shadow-md z-10">VS</div>
+            
+            <!-- Player -->
+            <div class="flex flex-col items-center gap-2 w-[45%]">
+                <div id="battle-player-visual" class="w-24 h-24 flex items-center justify-center relative">
+                    <!-- Visual generated by JS -->
+                </div>
+                <div class="text-center w-full">
+                    <div id="battle-player-name" class="text-sm font-black text-white mb-1 truncate">Player</div>
+                    <div class="w-full bg-slate-700 h-3 rounded-full overflow-hidden border border-slate-600">
+                        <div id="battle-player-hp-bar" class="hp-bar-inner bg-emerald-500 h-full w-full" style="width: 100%"></div>
+                    </div>
+                    <div id="battle-player-hp-text" class="text-[10px] font-bold text-slate-300 mt-0.5">100 / 100</div>
+                </div>
+            </div>
+
+            <!-- Enemy -->
+            <div class="flex flex-col items-center gap-2 w-[45%]">
+                <div id="battle-enemy-visual" class="w-24 h-24 flex items-center justify-center relative">
+                    <!-- Visual generated by JS -->
+                </div>
+                <div class="text-center w-full">
+                    <div id="battle-enemy-name" class="text-sm font-black text-white mb-1 truncate">Enemy</div>
+                    <div class="w-full bg-slate-700 h-3 rounded-full overflow-hidden border border-slate-600 flex justify-end">
+                        <div id="battle-enemy-hp-bar" class="hp-bar-inner bg-rose-500 h-full w-full" style="width: 100%"></div>
+                    </div>
+                    <div id="battle-enemy-hp-text" class="text-[10px] font-bold text-slate-300 mt-0.5">100 / 100</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Middle: Battle log -->
+        <div id="battle-log-area" class="flex-1 overflow-y-auto p-4 flex flex-col gap-2 no-scrollbar scroll-smooth">
+            <!-- log entries dynamically generated -->
+        </div>
+
+        <!-- Bottom: Result -->
+        <div id="battle-result-area" class="hidden absolute bottom-0 left-0 right-0 bg-white rounded-t-[40px] p-8 shadow-[0_-10px_40px_rgba(0,0,0,0.3)] flex flex-col items-center animate-in slide-in-from-bottom">
+            <h3 id="battle-result-text" class="text-3xl font-black mb-4">勝利!</h3>
+            <div id="battle-rewards-area" class="flex gap-4 mb-6">
+                <!-- rewards dynamically generated -->
+            </div>
+            <button onclick="closeBattleModal()" class="w-full py-4 rounded-[24px] font-black text-lg bg-indigo-600 text-white shadow-lg active:scale-95 transition-all">
+                返回冒險
+            </button>
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- 👨‍⚕️ 畫面模式 B：專業醫師端【醫師智慧照護監控中心】(僅醫師登入可見，全螢幕/寬螢幕後台) -->
+    <!-- ========================================================================= -->
+    <div id="doctor-app-container" class="hidden w-full max-w-5xl h-screen bg-[#F8FAFC] flex flex-col font-sans overflow-hidden relative shadow-2xl rounded-none sm:rounded-[36px] my-0 sm:my-4 border border-slate-200/80">
+        
+        <!-- 醫師端頂部 Navigation Header -->
+        <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-xl border-b border-slate-200 px-6 py-4 flex justify-between items-center shadow-sm">
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 bg-blue-600 rounded-2xl flex items-center justify-center text-white text-xl shadow-md">
+                    🩺
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-base font-black text-slate-900" id="doctor-header-name">陳建銘 醫師</h1>
+                        <span class="bg-blue-100 text-blue-800 text-[11px] font-black px-2.5 py-0.5 rounded-full">主治醫師控制台</span>
+                    </div>
+                    <p class="text-xs text-slate-400 font-bold">HealthMonster 糖尿病智慧照護與遠端監控系統</p>
+                </div>
+            </div>
+
+            <!-- 右側醫師代碼與登出 -->
+            <div class="flex items-center gap-4">
+                <div class="bg-slate-100 px-3.5 py-1.5 rounded-2xl border border-slate-200 flex items-center gap-2">
+                    <span class="text-[11px] font-bold text-slate-500">我的代碼:</span>
+                    <span id="doctor-header-code" class="text-sm font-black font-mono tracking-wider text-blue-600">DR8888</span>
+                    <button onclick="copyDoctorCode()" class="text-slate-400 hover:text-blue-600 transition-colors p-1" title="複製代碼">
+                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+                <button onclick="handleUserLogout()" class="bg-rose-50 text-rose-600 text-xs px-3 py-2 rounded-xl font-black border border-rose-100 hover:bg-rose-100 transition-colors flex items-center gap-1.5">
+                    <i data-lucide="log-out" class="w-3.5 h-3.5"></i> 登出
+                </button>
+            </div>
+        </header>
+
+        <!-- 醫師端主要內容滾動區 -->
+        <main class="flex-1 overflow-y-auto p-6 space-y-6">
+            <!-- 醫師儀表板頂部統計 Bar -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="bg-white p-5 rounded-[28px] border border-slate-100 shadow-sm flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                        <i data-lucide="users" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <span class="text-xs font-bold text-slate-400">已授權病患總數</span>
+                        <h3 class="text-2xl font-black text-slate-900" id="doctor-stat-patient-count">0 位</h3>
+                    </div>
+                </div>
+
+                <div class="bg-white p-5 rounded-[28px] border border-slate-100 shadow-sm flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+                        <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <span class="text-xs font-bold text-slate-400">血糖需注意 / 異常</span>
+                        <h3 class="text-2xl font-black text-rose-600" id="doctor-stat-alert-count">0 位</h3>
+                    </div>
+                </div>
+
+                <div class="bg-gradient-to-br from-blue-600 to-indigo-700 text-white p-5 rounded-[28px] shadow-md flex items-center justify-between">
+                    <div>
+                        <span class="text-xs text-blue-200 font-bold block mb-0.5">病患授權綁定代碼</span>
+                        <h3 class="text-2xl font-black font-mono tracking-widest" id="doctor-code-banner">DR8888</h3>
+                    </div>
+                    <button onclick="copyDoctorCode()" class="bg-white/20 hover:bg-white text-white hover:text-blue-700 text-xs font-black px-3.5 py-2 rounded-xl backdrop-blur-sm transition-all flex items-center gap-1">
+                        <i data-lucide="copy" class="w-3.5 h-3.5"></i> 複製代碼
+                    </button>
+                </div>
+            </div>
+
+            <!-- 搜尋與病患卡片清單 -->
+            <div class="bg-white p-6 rounded-[32px] border border-slate-100 shadow-sm">
+                <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-3 mb-6 pb-4 border-b border-slate-100">
+                    <div>
+                        <h2 class="text-lg font-black text-slate-900 flex items-center gap-2">
+                            <i data-lucide="activity" class="text-blue-600"></i> 病患即時健康監控名冊
+                        </h2>
+                        <p class="text-xs text-slate-400 mt-0.5">即時掌握每位病患之最新血糖、7日趨勢、飲食日誌與發送專業醫囑</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <div class="relative w-full sm:w-64">
+                            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                            <input type="text" id="input-patient-search" oninput="filterPatientList()" placeholder="搜尋姓名或 Email..." class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-xs font-bold outline-none focus:border-blue-500">
+                        </div>
+                        <button onclick="loadDoctorPortalData()" class="p-2.5 bg-slate-100 hover:bg-slate-200 rounded-2xl text-slate-600 transition-colors" title="重新整理">
+                            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 病患健康列表 (支援多欄 Grid) -->
+                <div id="doctor-patient-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- 動態載入病患卡片 -->
+                    <div class="col-span-full text-center py-16 text-slate-400 text-xs">
+                        <div class="w-8 h-8 border-2 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto mb-2"></div>
+                        載入病患即時健康數據中...
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+        <!-- =================== 🔒 登入與註冊 AuthModal =================== -->
+        <div id="modal-auth" class="fixed inset-0 bg-slate-900/80 backdrop-blur-md z-[500] flex items-center justify-center p-6">
+            <div class="bg-white w-full max-w-sm rounded-[40px] p-8 shadow-2xl">
+                <h2 id="auth-modal-title" class="text-2xl font-black text-indigo-950 mb-1 text-center">
+                    健康怪獸 HealthMonster
+                </h2>
+                <p id="auth-modal-subtitle" class="text-slate-400 text-xs font-bold text-center mb-5">
+                    請登入以開始記錄或照護病患健康數據
+                </p>
+
+                <!-- 身分切換器 (僅在註冊模式時顯示，登入時隱藏) -->
+                <div id="auth-role-selector-container" class="hidden flex bg-slate-100 p-1 rounded-2xl mb-4">
+                    <button type="button" id="btn-role-patient" onclick="selectAuthRole('patient')" class="flex-1 py-2 rounded-xl text-xs font-black bg-indigo-600 text-white shadow-sm transition-all flex items-center justify-center gap-1">
+                        🦖 病患 / 養成端
+                    </button>
+                    <button type="button" id="btn-role-doctor" onclick="selectAuthRole('doctor')" class="flex-1 py-2 rounded-xl text-xs font-black text-slate-500 hover:text-slate-800 transition-all flex items-center justify-center gap-1">
+                        👨‍⚕️ 專業醫師端
+                    </button>
+                </div>
+
+                <form id="form-auth" onsubmit="handleAuthSubmit(event)" class="space-y-3.5">
+                    <div id="field-auth-name" class="hidden">
+                        <label class="block text-[10px] font-black text-slate-400 mb-1 uppercase tracking-widest">
+                            暱稱 / 醫師姓名
+                        </label>
+                        <input type="text" id="input-auth-name" placeholder="請輸入姓名" class="w-full bg-slate-50 border-2 border-slate-100 rounded-2xl p-3 text-sm font-bold outline-none focus:border-indigo-500">
+                    </div>
+
+                    <div>
+                        <label class="block text-[10px] font-black text-slate-400 mb-1 uppercase tracking-widest">
+                            電子郵件 (Email)
+                        </label>
+                        <input type="email" id="input-auth-email" required placeholder="example@email.com" class="w-full bg-slate-50 border-2 border-slate-100 rounded-2xl p-3 text-sm font-bold outline-none focus:border-indigo-500">
+                    </div>
+
+                    <div>
+                        <label class="block text-[10px] font-black text-slate-400 mb-1 uppercase tracking-widest">
+                            密碼
+                        </label>
+                        <input type="password" id="input-auth-password" required placeholder="••••••••" class="w-full bg-slate-50 border-2 border-slate-100 rounded-2xl p-3 text-sm font-bold outline-none focus:border-indigo-500">
+                    </div>
+
+                    <button type="submit" id="btn-auth-submit" class="w-full py-4 mt-2 rounded-2xl font-black text-base bg-indigo-600 text-white shadow-lg active:scale-95 transition-all">
+                        立即登入
+                    </button>
+                </form>
+
+                <div class="mt-4 text-center">
+                    <button type="button" onclick="toggleAuthMode()" id="btn-auth-toggle" class="text-xs font-bold text-indigo-600 hover:underline">
+                        還沒有帳號？切換至註冊
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- =================== 👨‍⚕️ 醫病綁定 Modal (病患輸入醫師代碼) =================== -->
+        <div id="modal-doctor-bind" class="modal-overlay hidden fixed inset-0 bg-slate-900/80 backdrop-blur-md z-[400] flex items-center justify-center p-6">
+            <div class="bg-white w-full max-w-sm rounded-[40px] p-7 shadow-2xl">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-xl font-black text-indigo-950 flex items-center gap-2">
+                        <i data-lucide="stethoscope" class="text-blue-600"></i> 主治醫師授權綁定
+                    </h2>
+                    <button onclick="closeModal('modal-doctor-bind')" class="p-2 bg-slate-100 rounded-full text-slate-400">
+                        <i data-lucide="x"></i>
+                    </button>
+                </div>
+
+                <div id="doctor-bind-current-info" class="mb-4 hidden p-4 bg-blue-50 rounded-2xl border border-blue-100">
+                    <span class="text-[10px] font-black text-blue-500 uppercase tracking-widest block mb-1">目前綁定之醫師</span>
+                    <h4 id="bind-info-doc-name" class="text-sm font-black text-blue-950">陳建銘 院長醫師 (DR8888)</h4>
+                    <p id="bind-info-doc-time" class="text-[10px] text-blue-600 mt-1">授權時間：2026/08/11</p>
+                    <button onclick="handleUnbindDoctor()" class="mt-3 w-full py-2 bg-rose-50 text-rose-600 border border-rose-200 text-xs font-black rounded-xl hover:bg-rose-100 transition-colors">
+                        解除與此醫師之授權
+                    </button>
+                </div>
+
+                <div class="bg-slate-50 p-4 rounded-3xl border border-slate-100 mb-4">
+                    <label class="block text-[10px] font-black text-slate-400 mb-1.5 uppercase tracking-widest">
+                        輸入醫師專屬 6 碼代碼
+                    </label>
+                    <div class="relative">
+                        <input type="text" id="input-doctor-code" placeholder="例如：DR8888" maxlength="10" class="w-full bg-white border-2 border-indigo-100 rounded-2xl p-3.5 text-center text-lg font-black font-mono uppercase tracking-widest text-indigo-950 outline-none focus:border-indigo-500 shadow-sm">
+                    </div>
+                    <p class="text-[10px] text-slate-400 mt-2 leading-relaxed">
+                        ⚠️ <strong>系統安全限制</strong>：為保障健康隱私，每位病患同時間<strong>僅能授權一位主治醫師</strong>查看您的健康狀態與日誌。
+                    </p>
+                </div>
+
+                <button onclick="handleBindDoctorSubmit()" class="w-full py-4 rounded-2xl font-black text-base bg-indigo-600 text-white shadow-lg active:scale-95 transition-all flex items-center justify-center gap-2">
+                    <i data-lucide="check-circle" class="w-5 h-5"></i> 確認並授權綁定
+                </button>
+            </div>
+        </div>
+
+        <!-- =================== 👨‍⚕️ 醫師端：病患詳細病歷與健康數據 Modal =================== -->
+        <div id="modal-patient-detail" class="modal-overlay hidden fixed inset-0 bg-slate-900/80 z-[450] flex items-end sm:items-center justify-center p-0 sm:p-4">
+            <div class="bg-white w-full max-w-lg rounded-t-[45px] sm:rounded-[45px] p-6 pb-10 shadow-2xl max-h-[92vh] flex flex-col animate-in slide-in-from-bottom">
+                <!-- 標題列 -->
+                <div class="flex justify-between items-center mb-4 pb-3 border-b border-slate-100">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h2 id="modal-patient-name" class="text-xl font-black text-indigo-950">健康模範小恐龍</h2>
+                            <span id="modal-patient-risk" class="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">狀態平穩</span>
+                        </div>
+                        <p id="modal-patient-meta" class="text-xs text-slate-400 font-bold mt-0.5">體重: 65kg · 綁定日期: 2026/08/11</p>
+                    </div>
+                    <button onclick="closeModal('modal-patient-detail')" class="p-2 bg-slate-100 rounded-full text-slate-400">
+                        <i data-lucide="x"></i>
+                    </button>
+                </div>
+
+                <div id="patient-detail-scroll" class="flex-1 min-h-0 overflow-y-auto space-y-5 pr-1">
+                    <!-- 1. 血糖趨勢圖 (Chart.js) 與 7/30/90 天區間切換 -->
+                    <div class="bg-slate-50 p-4 rounded-3xl border border-slate-100">
+                        <div class="flex justify-between items-center mb-3">
+                            <h4 class="text-xs font-black text-slate-800 flex items-center gap-1.5">
+                                <i data-lucide="activity" class="w-3.5 h-3.5 text-rose-500"></i> 血糖變化趨勢 (mg/dL)
+                            </h4>
+                            <!-- 醫師端 7 / 30 / 90 日切換按鈕 -->
+                            <div class="flex gap-1 bg-white p-1 rounded-2xl border border-slate-200 shadow-sm">
+                                <button id="btn-doc-days-7"
+                                    onclick="switchDoctorReportDays(7)"
+                                    class="doc-report-days-btn px-2.5 py-1 text-[11px] font-black rounded-xl text-slate-400 transition-all">
+                                    7日
+                                </button>
+                                <button id="btn-doc-days-30"
+                                    onclick="switchDoctorReportDays(30)"
+                                    class="doc-report-days-btn px-2.5 py-1 text-[11px] font-black rounded-xl bg-blue-600 text-white transition-all">
+                                    30日
+                                </button>
+                                <button id="btn-doc-days-90"
+                                    onclick="switchDoctorReportDays(90)"
+                                    class="doc-report-days-btn px-2.5 py-1 text-[11px] font-black rounded-xl text-slate-400 transition-all">
+                                    90日
+                                </button>
+                            </div>
+                        </div>
+                        <div class="h-44 relative">
+                            <canvas id="chart-doctor-patient-glucose"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- 2. 近期生活飲食與運動摘要 -->
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="bg-cyan-50 p-3.5 rounded-2xl border border-cyan-100">
+                            <span class="text-[10px] font-black text-cyan-600 uppercase block mb-1">💧 飲水習慣</span>
+                            <strong id="modal-patient-water" class="text-sm font-black text-cyan-950">平均 2100 ml/日</strong>
+                        </div>
+                        <div class="bg-blue-50 p-3.5 rounded-2xl border border-blue-100">
+                            <span class="text-[10px] font-black text-blue-600 uppercase block mb-1">🚶 運動步數</span>
+                            <strong id="modal-patient-walk" class="text-sm font-black text-blue-950">平均 6200 步/日</strong>
+                        </div>
+                    </div>
+
+                    <!-- 3. 近期 AI 飲食分析紀錄 -->
+                    <div class="bg-slate-50 p-4 rounded-3xl border border-slate-100">
+                        <h4 class="text-xs font-black text-slate-800 mb-2.5 flex items-center gap-1.5">
+                            <i data-lucide="utensils" class="w-3.5 h-3.5 text-emerald-600"></i> 近期飲食紀錄明細
+                        </h4>
+                        <div id="modal-patient-food-list" class="space-y-2">
+                            <!-- 動態飲食清單 -->
+                        </div>
+                    </div>
+
+                    <!-- 4. 醫師醫囑叮嚀發送區 -->
+                    <div class="bg-indigo-50/70 p-4 rounded-3xl border border-indigo-100">
+                        <h4 class="text-xs font-black text-indigo-950 mb-2 flex items-center gap-1.5">
+                            <i data-lucide="message-square" class="w-3.5 h-3.5 text-indigo-600"></i> 發送專業醫囑與衛教叮嚀
+                        </h4>
+                        <textarea id="input-doctor-advice-text" rows="3" placeholder="請輸入給病患的控糖建議、用藥提醒或運動飲食叮嚀..." class="w-full bg-white border border-indigo-100 rounded-2xl p-3 text-xs font-bold text-slate-800 outline-none focus:border-indigo-500 shadow-inner resize-none"></textarea>
+                        <button onclick="submitDoctorAdvice()" class="w-full mt-2 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs shadow-md active:scale-95 transition-all flex items-center justify-center gap-1.5">
+                            <i data-lucide="send" class="w-3.5 h-3.5"></i> 發送醫囑叮嚀
+                        </button>
+                    </div>
+
+                    <!-- 歷史醫囑紀錄清單 -->
+                    <div class="space-y-2">
+                        <h4 class="text-xs font-black text-slate-400 uppercase tracking-wider">過往醫囑紀錄</h4>
+                        <div id="modal-patient-advice-history" class="space-y-2">
+                            <!-- 動態歷史醫囑 -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- =================== 各功能 MODAL 彈窗 =================== -->
+
+        <!-- 📜 詳細歷史紀錄 Modal (置於健康報告按鈕觸發) -->
+        <div id="modal-logs-history" class="modal-overlay hidden fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-[300] flex items-end">
+            <div class="bg-white w-full rounded-t-[50px] p-8 pb-12 shadow-2xl max-h-[85vh] flex flex-col animate-in slide-in-from-bottom">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-xl font-black text-indigo-950 flex items-center gap-2">
+                        <i data-lucide="history" class="text-indigo-600"></i> 個人歷史紀錄明細
+                    </h2>
+                    <button onclick="closeModal('modal-logs-history')" class="p-2 bg-slate-100 rounded-full text-slate-400">
+                        <i data-lucide="x"></i>
+                    </button>
+                </div>
+                <div id="logs-history-list" class="flex-1 overflow-y-auto no-scrollbar flex flex-col gap-3 pr-1">
+                    <p class="text-xs text-slate-400 text-center py-6">尚無歷史紀錄</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 1. 💧 補充水分 Modal -->
+        <div id="modal-water" class="modal-overlay hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[150] flex items-end">
+            <div class="bg-[#F8FAFC] w-full rounded-t-[50px] p-8 pb-12 shadow-2xl overflow-y-auto max-h-[95vh] animate-in slide-in-from-bottom">
+                <div class="flex justify-between mb-6 items-center font-black text-cyan-600 text-2xl">
+                    <h2>補充水分任務</h2>
+                    <button onclick="closeModal('modal-water')" class="p-2 bg-slate-100 rounded-full text-slate-400">
+                        <i data-lucide="x"></i>
+                    </button>
+                </div>
+
+                <div class="mb-6 bg-white p-5 rounded-[32px] border border-slate-100 flex flex-col gap-2 shadow-sm">
+                    <div class="flex items-center justify-between font-black">
+                        <span class="text-sm text-indigo-700 flex items-center gap-2">
+                            <i data-lucide="scale"></i> 我的體重 (kg)
+                        </span>
+                        <input type="number" id="input-weight" value="60" onchange="updateWaterGoal()" class="w-16 bg-slate-50 border-2 border-indigo-100 rounded-xl py-1 text-center font-black outline-none">
+                    </div>
+                    <div class="flex items-center justify-between pt-2 border-t border-slate-50">
+                        <span class="text-xs font-bold text-slate-400 italic" id="water-goal-text">建議每日：1800 ml</span>
+                        <span class="text-xs font-black text-indigo-600">每 100ml 獲得 10💎</span>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-[40px] p-10 mb-6 relative flex items-center justify-center shadow-sm border border-slate-50">
+                    <span id="display-water-val" class="text-[72px] font-black text-[#2D3748] tracking-tighter leading-none">0</span>
+                    <span class="text-sm font-black text-slate-400 ml-2">ml</span>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4 mb-6">
+                    <button onclick="addWaterVal(60)" class="bg-[#E6FFFA] text-[#2C7A7B] py-6 rounded-[28px] font-black text-lg active:scale-95 transition-all shadow-sm">
+                        喝一口 (60ml)
+                    </button>
+                    <button onclick="addWaterVal(100)" class="bg-[#EBF8FF] text-[#2B6CB0] py-6 rounded-[28px] font-black text-lg active:scale-95 transition-all shadow-sm">
+                        喝大口 (100ml)
+                    </button>
+                </div>
+                <button onclick="saveWaterRecord()" class="w-full py-6 rounded-[35px] font-black text-xl shadow-2xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white active:scale-95 transition-all">
+                    確認飲水量
+                </button>
+            </div>
+        </div>
+
+        <!-- 2. 🩸 紀錄血糖 Modal -->
+        <div id="modal-glucose" class="modal-overlay hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[200] flex items-end">
+            <div class="bg-white w-full rounded-t-[50px] p-8 pb-12 shadow-2xl max-h-[92vh] overflow-y-auto no-scrollbar animate-in slide-in-from-bottom">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-black text-rose-600">紀錄血糖</h2>
+                    <button onclick="closeModal('modal-glucose')" class="p-2 bg-slate-50 rounded-full text-slate-400">
+                        <i data-lucide="x"></i>
+                    </button>
+                </div>
+                <div class="grid grid-cols-2 gap-4 mb-6">
+                    <div class="bg-slate-50 p-4 rounded-3xl border border-slate-100">
+                        <label class="block text-[10px] font-black text-slate-400 mb-1 uppercase tracking-widest">選擇日期</label>
+                        <input type="date" id="input-glucose-date" class="bg-transparent font-black text-slate-800 w-full outline-none">
+                    </div>
+                    <div class="bg-slate-50 p-4 rounded-3xl border border-slate-100">
+                        <label class="block text-[10px] font-black text-slate-400 mb-1 uppercase tracking-widest">選擇時間</label>
+                        <input type="time" id="input-glucose-time" class="bg-transparent font-black text-slate-800 w-full outline-none">
+                    </div>
+                </div>
+                <div class="mb-6">
+                    <label class="block text-[10px] font-black text-slate-400 mb-3 uppercase tracking-widest">量測時段標籤</label>
+                    <div class="flex flex-wrap gap-2" id="glucose-tag-group">
+                        <button type="button" onclick="selectGlucoseTag(this, '不指定')" class="tag-btn active px-4 py-2 rounded-full text-xs font-black bg-rose-500 text-white shadow-md">不指定</button>
+                        <button type="button" onclick="selectGlucoseTag(this, '餐前')" class="tag-btn px-4 py-2 rounded-full text-xs font-black bg-white border border-slate-200 text-slate-500">餐前</button>
+                        <button type="button" onclick="selectGlucoseTag(this, '餐後')" class="tag-btn px-4 py-2 rounded-full text-xs font-black bg-white border border-slate-200 text-slate-500">餐後</button>
+                        <button type="button" onclick="selectGlucoseTag(this, '睡前')" class="tag-btn px-4 py-2 rounded-full text-xs font-black bg-white border border-slate-200 text-slate-500">睡前</button>
+                    </div>
+                </div>
+                <div class="relative mb-8">
+                    <input type="number" id="input-glucose-num" value="110" class="w-full bg-slate-50 border-4 border-slate-50 rounded-[40px] py-10 text-center font-black text-6xl focus:bg-white outline-none shadow-inner text-rose-600">
+                    <span class="absolute bottom-6 right-8 text-slate-300 font-black text-base">mg/dL</span>
+                </div>
+                <button onclick="saveGlucoseRecord()" class="w-full py-6 rounded-[35px] font-black text-xl shadow-xl bg-rose-500 text-white active:scale-95 transition-all">
+                    確認儲存
+                </button>
+            </div>
+        </div>
+
+        <!-- 3. 🚶 出發散步 Modal -->
+        <div id="modal-walk" class="modal-overlay hidden fixed inset-0 bg-white z-[150] flex flex-col p-8 font-black text-center animate-in slide-in-from-bottom">
+            <div class="flex justify-between items-center text-blue-600 text-2xl mb-8">
+                <h2>出發散步</h2>
+                <button onclick="closeModal('modal-walk')" class="p-2 bg-slate-50 rounded-full text-slate-400">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            <div class="flex-1 flex flex-col items-center justify-center text-center px-4">
+                <div id="walk-idle-box" class="flex flex-col items-center">
+                    <div class="w-64 h-64 bg-blue-50 rounded-[60px] flex items-center justify-center mb-8 border-4 border-dashed border-blue-200 shadow-inner">
+                        <i data-lucide="navigation" class="w-28 h-28 text-blue-200"></i>
+                    </div>
+                    <h3 class="text-2xl text-slate-800 font-black tracking-tight">準備好去走走了嗎？</h3>
+                    <p class="text-slate-400 text-sm mt-2 max-w-[280px]">將自動開啟 GPS 記錄您的移動里程與步數！</p>
+                </div>
+                <div id="walk-active-box" class="hidden flex-col items-center">
+                    <div class="w-64 h-64 rounded-[60px] border-8 border-blue-50 flex flex-col items-center justify-center relative mb-8 shadow-inner bg-white">
+                        <div class="absolute inset-0 bg-blue-100 rounded-[60px] animate-ping opacity-20"></div>
+                        <span id="walk-distance-display" class="text-5xl font-black text-blue-600 tracking-tighter">0m</span>
+                    </div>
+                    <div class="flex items-center gap-2 text-blue-500 bg-blue-50 px-5 py-2.5 rounded-full mb-4 animate-pulse">
+                        <i data-lucide="navigation" class="w-4 h-4 animate-bounce"></i>
+                        <span id="walk-gps-status" class="text-xs">GPS 定位中...</span>
+                    </div>
+                </div>
+            </div>
+            <button id="btn-toggle-walk" onclick="toggleWalkSession()" class="w-full py-6 rounded-[35px] font-black text-xl shadow-xl bg-indigo-600 text-white active:scale-95 transition-all">
+                開始散步
+            </button>
+        </div>
+
+        <!-- 4. 📸 拍照上傳 Modal -->
+        <div id="modal-camera" class="modal-overlay hidden fixed inset-0 bg-slate-900/90 backdrop-blur-md z-[200] flex flex-col p-6 items-center justify-center">
+            <div class="bg-white w-full max-w-sm rounded-[45px] p-6 text-center shadow-2xl flex flex-col items-center">
+                <div class="flex justify-between items-center w-full mb-4">
+                    <h3 class="text-xl font-black text-slate-800">📸 上傳食物圖片辨識</h3>
+                    <button onclick="closeModal('modal-camera')" class="p-2 bg-slate-100 rounded-full text-slate-400">
+                        <i data-lucide="x"></i>
+                    </button>
+                </div>
+
+                <div class="w-full border-2 border-dashed border-indigo-200 rounded-[30px] bg-indigo-50/50 p-8 flex flex-col items-center cursor-pointer hover:bg-indigo-50 transition-colors" onclick="document.getElementById('file-food-input').click()">
+                    <input type="file" id="file-food-input" accept="image/*" class="hidden" onchange="handleFoodImageSelect(event)">
+                    <div class="w-16 h-16 bg-indigo-600 rounded-full flex items-center justify-center text-white mb-3 shadow-lg">
+                        <i data-lucide="camera" class="w-8 h-8"></i>
+                    </div>
+                    <p class="text-sm font-black text-indigo-950">點擊選擇照片 或 拍照</p>
+                    <p class="text-xs text-slate-400 mt-1">支援 JPG、PNG、WEBP 格式</p>
+                </div>
+
+                <div id="camera-preview-box" class="hidden w-full mt-4 relative">
+                    <img id="camera-preview-img" src="" class="w-full h-48 object-cover rounded-[24px]" alt="預覽">
+                    <button onclick="triggerAiFoodAnalysis()" class="w-full mt-4 py-4 rounded-[24px] font-black text-lg bg-indigo-600 text-white shadow-lg active:scale-95 transition-all">
+                        ✨ 開始 AI 多維營養分析
+                    </button>
+                </div>
+            </div>
+        </div>
+
+            <!-- 5. 🤖 AI 飲食與多維營養結果 Modal (FoodResultModal) -->
+            <div id="modal-food-result" class="modal-overlay hidden fixed inset-0 bg-slate-900/90 backdrop-blur-md z-[300] flex items-center justify-center p-4">
+                <div class="bg-white w-full max-w-sm rounded-[45px] overflow-hidden shadow-2xl flex flex-col max-h-[92vh]">
+                    <div class="h-44 relative shrink-0">
+                        <img id="res-img-photo" src="" class="w-full h-full object-cover" alt="food">
+                        <button onclick="closeModal('modal-food-result')" class="absolute top-4 right-4 bg-black/40 text-white p-2 rounded-full backdrop-blur-sm">
+                            <i data-lucide="x" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+                    <div class="p-6 pt-5 flex-1 overflow-y-auto no-scrollbar flex flex-col items-center text-center">
+                        <h2 id="res-food-title" class="text-2xl font-black text-slate-800 mb-2">高麗菜蛋餅</h2>
+                        <div id="res-gi-tag" class="inline-block px-4 py-1 rounded-full text-xs font-black bg-amber-100 text-amber-800 mb-4">
+                            GI 升糖指數：中
+                        </div>
+
+                        <!-- 核心熱量與碳水 -->
+                        <div class="grid grid-cols-2 gap-3 w-full mb-4">
+                            <div class="bg-orange-50 rounded-2xl p-3 border border-orange-100 flex flex-col items-center">
+                                <span class="text-[10px] font-bold text-orange-400">總熱量</span>
+                                <span id="res-calories-val" class="text-base font-black text-orange-950">420 kcal</span>
+                            </div>
+                            <div class="bg-rose-50 rounded-2xl p-3 border border-rose-100 flex flex-col items-center">
+                                <span class="text-[10px] font-bold text-rose-400">碳水化合物</span>
+                                <span id="res-carbs-val" class="text-base font-black text-rose-950">48 g</span>
+                            </div>
+                        </div>
+
+                        <!-- 常看多維營養指標區塊 🌟 -->
+                        <div class="grid grid-cols-3 gap-2 w-full mb-5 bg-slate-50 p-3 rounded-2xl border border-slate-100 text-xs">
+                            <div class="flex flex-col">
+                                <span class="text-[10px] text-slate-400">膳食纖維 🌟</span>
+                                <strong id="res-fiber-val" class="text-emerald-600 font-black">5 g</strong>
+                            </div>
+                            <div class="flex flex-col">
+                                <span class="text-[10px] text-slate-400">總糖</span>
+                                <strong id="res-sugar-val" class="text-rose-500 font-black">12 g</strong>
+                            </div>
+                            <div class="flex flex-col">
+                                <span class="text-[10px] text-slate-400">鈉含量 🌟</span>
+                                <strong id="res-sodium-val" class="text-amber-600 font-black">550 mg</strong>
+                            </div>
+                        </div>
+
+                        <!-- 專業控糖建議卡 -->
+                        <div class="bg-emerald-50 border-l-4 border-emerald-500 rounded-2xl p-4 w-full text-left mb-5">
+                            <h4 id="res-advice-title" class="font-black text-emerald-900 text-sm mb-1">控糖飲食建議</h4>
+                            <p id="res-advice-detail" class="text-emerald-800 text-xs leading-relaxed font-medium">
+                                建議搭配無糖豆漿或一份蔬菜，增加蛋白質與膳食纖維，有助於穩定血糖。
+                            </p>
+                        </div>
+
+                        <button onclick="confirmSaveFoodLog()" class="w-full bg-indigo-600 text-white py-4 rounded-[28px] font-black text-lg shadow-lg active:scale-95 transition-all">
+                            確認並儲存 (+30💎)
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 6. AI 載入中 Loading Overlay -->
+            <div id="ai-loading-overlay" class="hidden fixed inset-0 bg-slate-900/80 backdrop-blur-md z-[500] flex flex-col items-center justify-center p-6 text-white text-center">
+                <div class="w-16 h-16 border-4 border-indigo-400 border-t-transparent rounded-full animate-spin mb-4"></div>
+                <h3 class="text-xl font-black mb-2">正在分析照片中...</h3>
+                <p class="text-xs text-indigo-200">估算熱量、碳水、膳食纖維、糖分與 GI 指數</p>
+            </div>
+
+    <script src="/static/js/main.js"></script>
+    <script src="/static/js/nutrition-details.js"></script>
+</body>
+</html>
